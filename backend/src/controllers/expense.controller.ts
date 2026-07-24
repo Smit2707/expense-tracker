@@ -77,9 +77,10 @@ export const summary = asyncHandler(async (req: Request, res: Response) => {
   const startOfLast = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endOfLast = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
 
-  const [current, last] = await Promise.all([
+  const [currentCategories, currentTotals, lastCategories, lastTotals] = await Promise.all([
+    // Current month - only spend transactions by category
     Expense.aggregate([
-      { $match: { user: userId, date: { $gte: startOfMonth } } },
+      { $match: { user: userId, date: { $gte: startOfMonth }, transactionType: "spend" } },
       {
         $group: {
           _id: "$category",
@@ -88,6 +89,28 @@ export const summary = asyncHandler(async (req: Request, res: Response) => {
         },
       },
     ]),
+    // Current month - totals (spend - receive)
+    Expense.aggregate([
+      { $match: { user: userId, date: { $gte: startOfMonth } } },
+      {
+        $group: {
+          _id: "$transactionType",
+          total: { $sum: "$amount" },
+        },
+      },
+    ]),
+    // Last month - only spend transactions by category
+    Expense.aggregate([
+      {
+        $match: {
+          user: userId,
+          date: { $gte: startOfLast, $lte: endOfLast },
+          transactionType: "spend",
+        },
+      },
+      { $group: { _id: "$category", total: { $sum: "$amount" } } },
+    ]),
+    // Last month - totals (spend - receive)
     Expense.aggregate([
       {
         $match: {
@@ -95,22 +118,37 @@ export const summary = asyncHandler(async (req: Request, res: Response) => {
           date: { $gte: startOfLast, $lte: endOfLast },
         },
       },
-      { $group: { _id: "$category", total: { $sum: "$amount" } } },
+      {
+        $group: {
+          _id: "$transactionType",
+          total: { $sum: "$amount" },
+        },
+      },
     ]),
   ]);
 
-  const sum = (rows: { total: number }[]) =>
-    rows.reduce((acc, r) => acc + r.total, 0);
+  const getBreakdown = (totals: { _id: string; total: number }[]) => {
+    const spend = totals.find((t) => t._id === "spend")?.total ?? 0;
+    const receive = totals.find((t) => t._id === "receive")?.total ?? 0;
+    return { spend, receive, net: spend - receive };
+  };
+
+  const currentBreakdown = getBreakdown(currentTotals);
+  const lastBreakdown = getBreakdown(lastTotals);
 
   res.json({
     success: true,
     currentMonth: {
-      total: sum(current),
-      byCategory: current.map((r) => ({ category: r._id, total: r.total, count: r.count })),
+      total: currentBreakdown.net,
+      spend: currentBreakdown.spend,
+      receive: currentBreakdown.receive,
+      byCategory: currentCategories.map((r) => ({ category: r._id, total: r.total, count: r.count })),
     },
     lastMonth: {
-      total: sum(last),
-      byCategory: last.map((r) => ({ category: r._id, total: r.total })),
+      total: lastBreakdown.net,
+      spend: lastBreakdown.spend,
+      receive: lastBreakdown.receive,
+      byCategory: lastCategories.map((r) => ({ category: r._id, total: r.total })),
     },
   });
 });

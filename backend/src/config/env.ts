@@ -9,7 +9,7 @@ const required = (key: string, fallback?: string): string => {
 
 export const env = {
   port: Number(process.env.PORT ?? 5000),
-  nodeEnv: process.env.NODE_ENV ?? "development",
+  nodeEnv: process.env.NODE_ENV === "development" ? "development" : "production",
   clientUrl: process.env.CLIENT_URL ?? "http://localhost:5173",
   mongoUri: required("MONGO_URI", "mongodb://127.0.0.1:27017/spendwise"),
   jwtAccessSecret: required("JWT_ACCESS_SECRET", "dev_access_secret_change_me"),
@@ -26,4 +26,4 @@ export const env = {
   },
 };
 
-export const isProd = env.nodeEnv === "production";
+export const isProd = env.nodeEnv;

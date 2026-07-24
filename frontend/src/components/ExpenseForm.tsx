@@ -17,6 +17,8 @@ export const ExpenseForm = ({ onCreated, categories }: Props) => {
   const [amount, setAmount] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(formCategories[0] ?? "");
   const [customCategory, setCustomCategory] = useState("");
+  const [paymentMode, setPaymentMode] = useState("UPI");
+  const [transactionType, setTransactionType] = useState<"spend" | "receive">("spend");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
@@ -30,6 +32,8 @@ export const ExpenseForm = ({ onCreated, categories }: Props) => {
       const r = await api.post<{ expense: Expense }>("/expenses", {
         amount: Number(amount),
         category,
+        paymentMode,
+        transactionType,
         note: note || undefined,
         date: new Date(date).toISOString(),
       });
@@ -37,6 +41,8 @@ export const ExpenseForm = ({ onCreated, categories }: Props) => {
       setAmount("");
       setNote("");
       setCustomCategory("");
+      setPaymentMode("UPI");
+      setTransactionType("spend");
       setSelectedCategory(formCategories[0] ?? "");
       toast.success("Expense added");
     } catch (e) {
@@ -50,7 +56,7 @@ export const ExpenseForm = ({ onCreated, categories }: Props) => {
   return (
     <form onSubmit={submit} className="card-p space-y-4">
       <h2 className="text-sm font-semibold">Quick add</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
         <div>
           <label className="label">Amount</label>
           <input className="input" type="number" min="0" step="0.01"
@@ -80,6 +86,34 @@ export const ExpenseForm = ({ onCreated, categories }: Props) => {
               aria-label="Other category"
             />
           )}
+        </div>
+        <div>
+          <label htmlFor="expense-payment-mode" className="label">Payment mode</label>
+          <select
+            id="expense-payment-mode"
+            className="input"
+            value={paymentMode}
+            onChange={(e) => setPaymentMode(e.target.value)}
+          >
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Credit Card">Credit Card</option>
+            <option value="Debit Card">Debit Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="expense-transaction-type" className="label">Type</label>
+          <select
+            id="expense-transaction-type"
+            className="input"
+            value={transactionType}
+            onChange={(e) => setTransactionType(e.target.value as "spend" | "receive")}
+          >
+            <option value="spend">Spend</option>
+            <option value="receive">Receive</option>
+          </select>
         </div>
         <div>
           <label htmlFor="expense-date" className="label">Date</label>

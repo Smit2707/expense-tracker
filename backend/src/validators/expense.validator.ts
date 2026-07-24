@@ -1,8 +1,13 @@
 import { z } from "zod";
 
+const paymentModes = ["UPI", "Cash", "Credit Card", "Debit Card", "Bank Transfer", "Other"] as const;
+const transactionTypes = ["spend", "receive"] as const;
+
 export const createExpenseSchema = z.object({
   amount: z.number().nonnegative().max(1_000_000_000),
   category: z.string().min(1).max(60),
+  paymentMode: z.enum(paymentModes).default("UPI"),
+  transactionType: z.enum(transactionTypes).default("spend"),
   note: z.string().max(280).optional(),
   date: z.coerce.date().optional(),
 });

@@ -11,6 +11,8 @@ export interface Expense {
   _id: string;
   amount: number;
   category: string;
+  paymentMode: "UPI" | "Cash" | "Credit Card" | "Debit Card" | "Bank Transfer" | "Other";
+  transactionType: "spend" | "receive";
   note?: string;
   date: string;
   createdAt: string;
@@ -25,10 +27,14 @@ export interface Category {
 export interface Summary {
   currentMonth: {
     total: number;
+    spend: number;
+    receive: number;
     byCategory: { category: string; total: number; count: number }[];
   };
   lastMonth: {
     total: number;
+    spend: number;
+    receive: number;
     byCategory: { category: string; total: number }[];
   };
 }
